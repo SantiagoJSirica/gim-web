@@ -77,3 +77,6 @@ p { margin: 8px 0 0; }
   padding: 14px; font-size: 1rem; font-weight: 700; cursor: pointer; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .error { color: var(--bad); font-size: 0.9rem; }
+.alt { background: none; border: none; color: var(--muted); cursor: pointer;
+  text-decoration: underline; font-size: 0.9rem; padding: 4px; }
+.alt:hover { color: var(--text); }

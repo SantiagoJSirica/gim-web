@@ -50,9 +50,7 @@ export default function Dashboard({ datos, onSalir }) {
 
   return (
     <div className="container">
-      <div className="demo-banner">
-        Modo demostración: acceso solo por DNI (se reemplaza por login real en el Paso 3)
-      </div>
+   
 
       <header className="topbar">
         <div>

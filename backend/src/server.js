@@ -1,46 +1,51 @@
 import express from 'express';
+import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
 import { pool } from './db.js';
+import { router as authRouter, requireAuth } from './auth.js';
 
 const app = express();
 app.use(express.json());
+app.use(cookieParser());
 
-// Puerta 1: comprueba que el servidor y la base funcionan
 app.get('/api/health', async (req, res) => {
   const [filas] = await pool.query('SELECT NOW() AS horaServidor');
-  res.json({
-    estado: 'ok',
-    baseDeDatos: 'conectada',
-    horaServidor: filas[0].horaServidor,
-  });
+  res.json({ estado: 'ok', baseDeDatos: 'conectada', horaServidor: filas[0].horaServidor });
 });
 
-// Puerta 2: lista los planes
 app.get('/api/planes', async (req, res) => {
   const [planes] = await pool.query(
     'SELECT IdPlan, Nombre, Precio, DuracionDias FROM Planes ORDER BY Nombre'
   );
   res.json(planes);
 });
-// TEMPORAL (solo desarrollo): resumen del socio por DNI.
-// En el Paso 3 se reemplaza por una ruta protegida con login.
-app.get('/api/socios/:dni/resumen', async (req, res) => {
-  const { dni } = req.params;
-  if (!/^\d{6,10}$/.test(dni)) {
-    return res.status(400).json({ error: 'DNI inválido' });
-  }
 
-  // "Hoy" en Argentina (UTC-3), sin depender de la zona horaria del servidor.
-  // Es una constante nuestra, no viene del usuario, por eso se puede insertar en el SQL.
+// Registro, login y logout, con límite de intentos por IP
+app.use(
+  '/api/auth',
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Demasiados intentos. Probá de nuevo en unos minutos.' },
+  }),
+  authRouter
+);
+
+// Resumen del socio logueado (el id sale de la sesión, nunca de la URL)
+app.get('/api/mi/resumen', requireAuth, async (req, res) => {
+  // "Hoy" en Argentina (UTC-3), sin depender de la zona horaria del servidor
   const HOY = 'DATE(DATE_SUB(UTC_TIMESTAMP(), INTERVAL 3 HOUR))';
 
   const [socios] = await pool.query(
-    `SELECT s.IdSocio, s.Nombre, s.Apellido, s.FechaVencimiento,
+    `SELECT s.Nombre, s.Apellido, s.FechaVencimiento,
             p.Nombre AS Plan, p.Precio,
             ${HOY} AS Hoy,
             DATEDIFF(s.FechaVencimiento, ${HOY}) AS DiasRestantes
      FROM Socios s JOIN Planes p ON p.IdPlan = s.IdPlan
-     WHERE s.DNI = ?`,
-    [dni]
+     WHERE s.IdSocio = ?`,
+    [req.idSocio]
   );
   if (socios.length === 0) {
     return res.status(404).json({ error: 'Socio no encontrado' });
@@ -53,17 +58,16 @@ app.get('/api/socios/:dni/resumen', async (req, res) => {
      WHERE IdSocio = ? AND FechaHora >= DATE_SUB(${HOY}, INTERVAL 90 DAY)
      GROUP BY DATE(FechaHora)
      ORDER BY dia DESC`,
-    [s.IdSocio]
+    [req.idSocio]
   );
 
   const [pagos] = await pool.query(
     `SELECT Fecha AS fecha, Monto AS monto
      FROM Pagos WHERE IdSocio = ?
      ORDER BY Fecha DESC, IdPago DESC LIMIT 5`,
-    [s.IdSocio]
+    [req.idSocio]
   );
 
-  // Misma regla que frmIngreso: vence < hoy => vencida
   const dias = s.DiasRestantes === null ? null : Number(s.DiasRestantes);
   let estado = 'sin_pagos';
   if (dias !== null) {
@@ -85,6 +89,7 @@ app.get('/api/socios/:dni/resumen', async (req, res) => {
     pagos,
   });
 });
+
 // Manejo de errores: siempre al final
 app.use((err, req, res, next) => {
   console.error(err);
