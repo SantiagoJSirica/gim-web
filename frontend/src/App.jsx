@@ -6,6 +6,7 @@ import Rutina from './Rutina.jsx';
 import Ejercicios from './Ejercicios.jsx';
 import Progreso from './Progreso.jsx';
 import Pagos from './Pagos.jsx';
+import Logo from './Logo.jsx';
 
 const SECCIONES = [
   { id: 'inicio', texto: 'Inicio', icono: '⌂' },
@@ -68,7 +69,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="logo">GIM SIRICK</div>
+        <Logo tamano={44} />
         <nav className="nav-desktop">
           {SECCIONES.map((s) => (
             <button key={s.id} className={`nav-btn ${seccion === s.id ? 'activo' : ''}`} onClick={() => setSeccion(s.id)}>
@@ -76,10 +77,7 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <div className="usuario">
-          <span className="muted">{datos.socio.nombre}</span>
-          <button className="btn-link" onClick={salir}>Salir</button>
-        </div>
+        <button className="btn-link" onClick={salir}>Salir</button>
       </header>
 
       <main className="container">

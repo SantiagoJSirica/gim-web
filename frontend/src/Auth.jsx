@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from './api.js';
+import Logo from './Logo.jsx';
 
 export default function Auth({ onListo }) {
   const [modo, setModo] = useState('login');
@@ -31,7 +32,7 @@ export default function Auth({ onListo }) {
   return (
     <div className="login">
       <form className="card login-card" onSubmit={enviarForm}>
-        <div className="logo">GIM SIRICK</div>
+        <div className="logo-login"><Logo tamano={96} /></div>
         <h1>{esLogin ? 'Ingresá a tu cuenta' : 'Creá tu cuenta'}</h1>
         {!esLogin && (
           <>

@@ -84,7 +84,7 @@ export default function Dashboard({ datos, onIr }) {
                   formatter={(v) => [v, 'Entrenamientos']}
                   labelFormatter={(l) => `Semana del ${l}`}
                 />
-                <Bar dataKey="cantidad" fill="#ff5a1f" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="cantidad" fill="#74acdf" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

@@ -79,7 +79,7 @@ export default function Progreso({ catalogo, onError, onIr }) {
                   contentStyle={{ background: '#1e1e1e', border: '1px solid #2a2a2a', borderRadius: 8 }}
                   formatter={(v, n) => [n === 'pesoMax' ? `${v} kg` : v, n === 'pesoMax' ? 'Peso máximo' : n]}
                 />
-                <Line type="monotone" dataKey="pesoMax" stroke="#ff5a1f" strokeWidth={3} dot={{ r: 4, fill: '#ff5a1f' }} />
+                <Line type="monotone" dataKey="pesoMax" stroke="#74acdf" strokeWidth={3} dot={{ r: 4, fill: '#ffffff' }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
