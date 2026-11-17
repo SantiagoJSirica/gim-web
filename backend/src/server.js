@@ -1,8 +1,12 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { pool } from './db.js';
 import { router as authRouter, requireAuth } from './auth.js';
+import { crearRouterEjercicios, crearRouterRutinas } from './rutinas/router.js';
+import { crearStoreDB } from './rutinas/storeDB.js';
 
 const app = express();
 app.use(express.json());
@@ -32,6 +36,10 @@ app.use(
   }),
   authRouter
 );
+
+// Biblioteca de ejercicios y rutinas
+app.use('/api/ejercicios', crearRouterEjercicios());
+app.use('/api/rutinas', crearRouterRutinas({ store: crearStoreDB(pool), requireAuth }));
 
 // Resumen del socio logueado (el id sale de la sesión, nunca de la URL)
 app.get('/api/mi/resumen', requireAuth, async (req, res) => {
@@ -64,7 +72,7 @@ app.get('/api/mi/resumen', requireAuth, async (req, res) => {
   const [pagos] = await pool.query(
     `SELECT Fecha AS fecha, Monto AS monto
      FROM Pagos WHERE IdSocio = ?
-     ORDER BY Fecha DESC, IdPago DESC LIMIT 5`,
+     ORDER BY Fecha DESC, IdPago DESC LIMIT 10`,
     [req.idSocio]
   );
 
@@ -89,6 +97,10 @@ app.get('/api/mi/resumen', requireAuth, async (req, res) => {
     pagos,
   });
 });
+
+// Sirve la web compilada (frontend/dist), para la demo con un solo programa
+const dirActual = path.dirname(fileURLToPath(import.meta.url));
+app.use(express.static(path.join(dirActual, '../../frontend/dist')));
 
 // Manejo de errores: siempre al final
 app.use((err, req, res, next) => {

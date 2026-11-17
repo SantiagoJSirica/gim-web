@@ -2,28 +2,23 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recha
 import Calendario from './Calendario.jsx';
 import { parseFecha, formatoCorto, aClave, inicioSemana } from './fechas.js';
 
-const ESTADOS = {
+export const ESTADOS = {
   al_dia: { texto: 'Al día', clase: 'ok' },
   por_vencer: { texto: 'Por vencer', clase: 'warn' },
   vencida: { texto: 'Cuota vencida', clase: 'bad' },
   sin_pagos: { texto: 'Sin pagos', clase: 'bad' },
 };
 
-const pesos = new Intl.NumberFormat('es-AR', {
-  style: 'currency', currency: 'ARS', maximumFractionDigits: 0,
-});
-
-export default function Dashboard({ datos, onSalir }) {
-  const { socio, ingresos, pagos } = datos;
+export default function Dashboard({ datos, onIr }) {
+  const { socio, ingresos } = datos;
   const hoy = parseFecha(socio.hoy);
   const estado = ESTADOS[socio.estado];
-  const diasAsistidos = new Set(ingresos.map((i) => i.dia));
+  const diasAsistidos = new Set(ingresos.map((i) => i.dia.slice(0, 10)));
 
-  // Asistencias del mes actual
   const mesActual = aClave(hoy).slice(0, 7);
   const asistenciasMes = ingresos.filter((i) => i.dia.startsWith(mesActual)).length;
 
-  // Últimas 8 semanas (lunes a domingo), la última es la semana en curso
+  // Últimas 8 semanas (lunes a domingo); la última es la semana en curso
   const lunesActual = inicioSemana(hoy);
   const semanas = Array.from({ length: 8 }, (_, i) => {
     const desde = new Date(lunesActual);
@@ -34,10 +29,7 @@ export default function Dashboard({ datos, onSalir }) {
       const f = parseFecha(x.dia);
       return f >= desde && f <= hasta;
     }).length;
-    return {
-      semana: desde.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }),
-      cantidad,
-    };
+    return { semana: desde.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }), cantidad };
   });
   const promedio = (semanas.slice(-4).reduce((a, s) => a + s.cantidad, 0) / 4).toFixed(1);
 
@@ -49,17 +41,8 @@ export default function Dashboard({ datos, onSalir }) {
   }
 
   return (
-    <div className="container">
-   
-
-      <header className="topbar">
-        <div>
-          <div className="logo">GIM SIRICK</div>
-          <h1>Hola, {socio.nombre}</h1>
-        </div>
-        <button className="btn-link" onClick={onSalir}>Salir</button>
-      </header>
-
+    <>
+      <h1 className="titulo-seccion">Hola, {socio.nombre}</h1>
       <div className="grid">
         <section className="card">
           <h3>Mi cuota</h3>
@@ -107,22 +90,21 @@ export default function Dashboard({ datos, onSalir }) {
           </div>
         </section>
 
-        <section className="card span-full">
-          <h3>Últimos pagos</h3>
-          {pagos.length === 0 ? (
-            <p className="muted">Todavía no hay pagos registrados.</p>
-          ) : (
-            <ul className="pagos">
-              {pagos.map((p, i) => (
-                <li key={i}>
-                  <span>{formatoCorto(p.fecha)}</span>
-                  <strong>{pesos.format(Number(p.monto))}</strong>
-                </li>
-              ))}
-            </ul>
-          )}
+        <section className="card span-full accesos">
+          <button className="acceso" onClick={() => onIr('rutina')}>
+            <strong>Mi rutina</strong>
+            <span className="muted">Generá tu plan y registrá tus series</span>
+          </button>
+          <button className="acceso" onClick={() => onIr('ejercicios')}>
+            <strong>Ejercicios</strong>
+            <span className="muted">Técnica de cada movimiento</span>
+          </button>
+          <button className="acceso" onClick={() => onIr('progreso')}>
+            <strong>Progreso</strong>
+            <span className="muted">Cómo evolucionan tus pesos</span>
+          </button>
         </section>
       </div>
-    </div>
+    </>
   );
 }
